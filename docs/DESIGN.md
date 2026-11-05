@@ -1,4 +1,13 @@
-# Sistema de design · Óticas Diniz Agendamentos
+# Sistema de design · Visão+ Agendamentos
+
+> **Nova identidade (05/11/2026):** o sistema passou a se chamar **Visão+**, com o logotipo em azul-marinho e o símbolo do olho em degradê azul → ciano. As cores abaixo substituem o vermelho Diniz das seções seguintes (que ficam como histórico das escolhas de layout e animação):
+>
+> - **Marca:** marinho `#131842` (fundo do logotipo, tela de entrada e selo), azul `#0086ff` e ciano `#00e5ff` (degradê do símbolo e do "+").
+> - **Primária (azul):** 50 `#eef6ff`, 100 `#d9ebff`, 200 `#b5d8ff`, 300 `#80bdff`, 400 `#3d9bff`, 500 `#0086ff`, 600 `#006fd6`, 700 `#0058ab`, 800 `#0a4688`, 900 `#131842`. O azul exato do logotipo (`#0086ff`) só tem 3,6:1 sobre branco, então botões e links usam o 600 (`#006fd6`, 4,95:1, AA) e textos de destaque o 700 (`#0058ab`, 7,0:1).
+> - **Secundária (ciano):** 50 `#e6fdff` … 500 `#00b1c9` … 900 `#114c5a`.
+> - **Neutros frios**, puxados para o marinho: 50 `#f6f7fb` … 600 `#535873` (6,97:1 sobre branco) … 900 `#151a33`.
+> - **Erro continua vermelho** (`#fef2f3` / `#c8102e` / `#8a0f25`), agora separado da primária.
+> - **Tema escuro:** fundo `#0b0f2a`, superfícies `#131842` / `#1b2152`, texto `#eef1ff`, texto suave `#a9b0d6` (7,98:1), botão `#0a6fd6` com texto branco (4,93:1), destaque `#6fb8ff` (8,06:1).
 
 O sistema é um painel de uso diário em lojas. A recepção usa principalmente o celular e o balcão, e a gestão usa o computador. O tom é amigável e profissional, com acessibilidade WCAG AA. Todos os valores abaixo estão como variáveis CSS em `public/estilo.css`.
 

@@ -1,4 +1,4 @@
-# Óticas Diniz · Controle de agendamentos
+# Visão+ · Controle de agendamentos
 
 Sistema web para controlar os agendamentos de exame de vista de cada unidade da rede: quem foi marcado, quem compareceu e quem faltou. Recebe os agendamentos feitos no CRM (Datacrazy) e avisa o CRM sobre cada presença ou falta.
 

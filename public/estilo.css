@@ -1,45 +1,51 @@
 /* =========================================================
-   Óticas Diniz · Agendamentos — sistema de design
+   Visão+ · Agendamentos — sistema de design
    Tokens de cor, espaçamento, tipografia e movimento.
    Detalhes e contrastes WCAG em docs/DESIGN.md
    ========================================================= */
 :root {
-  /* Primária: vermelho Diniz (600 é a cor da marca) */
-  --cor-primaria-50: #fef2f3;
-  --cor-primaria-100: #fde3e6;
-  --cor-primaria-200: #fbccd2;
-  --cor-primaria-300: #f7a3ae;
-  --cor-primaria-400: #ef6b7d;
-  --cor-primaria-500: #e03a52;
-  --cor-primaria-600: #c8102e;
-  --cor-primaria-700: #a50d26;
-  --cor-primaria-800: #8a0f25;
-  --cor-primaria-900: #741226;
+  /* Primária: azul Visão+ (500 é o azul do logotipo; 600 é a cor de botões e links, AA sobre branco) */
+  --cor-primaria-50: #eef6ff;
+  --cor-primaria-100: #d9ebff;
+  --cor-primaria-200: #b5d8ff;
+  --cor-primaria-300: #80bdff;
+  --cor-primaria-400: #3d9bff;
+  --cor-primaria-500: #0086ff;
+  --cor-primaria-600: #006fd6;
+  --cor-primaria-700: #0058ab;
+  --cor-primaria-800: #0a4688;
+  --cor-primaria-900: #131842;
 
-  /* Secundária: azul-petróleo, complementar ao vermelho */
-  --cor-secundaria-50: #effaf9;
-  --cor-secundaria-100: #d5f2ef;
-  --cor-secundaria-200: #ade4df;
-  --cor-secundaria-300: #7bcfc8;
-  --cor-secundaria-400: #48b3ac;
-  --cor-secundaria-500: #2a9790;
-  --cor-secundaria-600: #1f7a75;
-  --cor-secundaria-700: #1c625f;
-  --cor-secundaria-800: #1a4f4d;
-  --cor-secundaria-900: #183f3e;
+  /* Secundária: ciano do logotipo */
+  --cor-secundaria-50: #e6fdff;
+  --cor-secundaria-100: #c4f9fd;
+  --cor-secundaria-200: #8ef1fa;
+  --cor-secundaria-300: #4fe3f2;
+  --cor-secundaria-400: #16cde3;
+  --cor-secundaria-500: #00b1c9;
+  --cor-secundaria-600: #008ea6;
+  --cor-secundaria-700: #077286;
+  --cor-secundaria-800: #0e5c6c;
+  --cor-secundaria-900: #114c5a;
 
-  /* Neutros levemente quentes */
+  /* Marca: azul-marinho de fundo e degradê azul → ciano do símbolo */
+  --marinho: #131842;
+  --marinho-escuro: #0b0f2a;
+  --ciano: #00e5ff;
+  --degrade-marca: linear-gradient(135deg, #0086ff 0%, #00e5ff 100%);
+
+  /* Neutros frios, puxados para o marinho */
   --cor-neutra-0: #ffffff;
-  --cor-neutra-50: #f8f7f7;
-  --cor-neutra-100: #f1efef;
-  --cor-neutra-200: #e4e1e1;
-  --cor-neutra-300: #cfcbcb;
-  --cor-neutra-400: #a39e9e;
-  --cor-neutra-500: #77706f;
-  --cor-neutra-600: #5c5655;
-  --cor-neutra-700: #45403f;
-  --cor-neutra-800: #2d2928;
-  --cor-neutra-900: #1c1918;
+  --cor-neutra-50: #f6f7fb;
+  --cor-neutra-100: #eef0f6;
+  --cor-neutra-200: #e0e3ee;
+  --cor-neutra-300: #c9cddc;
+  --cor-neutra-400: #9ca1b8;
+  --cor-neutra-500: #6e7390;
+  --cor-neutra-600: #535873;
+  --cor-neutra-700: #3d4159;
+  --cor-neutra-800: #262a40;
+  --cor-neutra-900: #151a33;
 
   /* Semânticas: claro / padrão / escuro */
   --cor-sucesso-claro: #e7f6ee;
@@ -49,9 +55,9 @@
   --cor-aviso-claro: #fff4e0;
   --cor-aviso: #9a5107;
   --cor-aviso-escuro: #7a4005;
-  --cor-erro-claro: var(--cor-primaria-50);
-  --cor-erro: var(--cor-primaria-600);
-  --cor-erro-escuro: var(--cor-primaria-800);
+  --cor-erro-claro: #fef2f3;
+  --cor-erro: #c8102e;
+  --cor-erro-escuro: #8a0f25;
   --cor-info-claro: #e8f1fc;
   --cor-info: #1f62b8;
   --cor-info-escuro: #174a8b;
@@ -70,7 +76,7 @@
   --marca-clara: var(--cor-primaria-50);
   --marca-texto: var(--cor-primaria-700);
   --sobre-marca: #ffffff;
-  --foco: 0 0 0 3px rgba(200, 16, 46, .28);
+  --foco: 0 0 0 3px rgba(0, 134, 255, .3);
 
   /* Espaçamento (base 4px) */
   --e-1: 4px;
@@ -86,9 +92,9 @@
   --r-md: 12px;
   --r-lg: 16px;
   --r-pilula: 999px;
-  --sombra-1: 0 1px 2px rgba(28, 25, 24, .06), 0 1px 3px rgba(28, 25, 24, .08);
-  --sombra-2: 0 4px 12px rgba(28, 25, 24, .08), 0 2px 4px rgba(28, 25, 24, .05);
-  --sombra-3: 0 18px 40px rgba(28, 25, 24, .18);
+  --sombra-1: 0 1px 2px rgba(19, 24, 66, .06), 0 1px 3px rgba(19, 24, 66, .08);
+  --sombra-2: 0 4px 12px rgba(19, 24, 66, .08), 0 2px 4px rgba(19, 24, 66, .05);
+  --sombra-3: 0 18px 40px rgba(19, 24, 66, .18);
 
   /* Movimento */
   --rapido: 120ms;
@@ -108,18 +114,18 @@
 
 /* Tema escuro: escolhido no botão do topo, ou automático pelo aparelho */
 :root[data-tema="escuro"] {
-    --fundo: #141112;
-    --superficie: #1e1a1b;
-    --superficie-2: #272223;
-    --borda: #3a3334;
-    --borda-forte: #4d4546;
-    --texto: #f3eeee;
-    --texto-suave: #b5adad;
-    --marca: #d61f3c;
-    --marca-hover: #e03a52;
-    --marca-ativa: #b5122d;
-    --marca-clara: #3a1a20;
-    --marca-texto: #ff8a9b;
+    --fundo: #0b0f2a;
+    --superficie: #131842;
+    --superficie-2: #1b2152;
+    --borda: #2a3170;
+    --borda-forte: #3a4285;
+    --texto: #eef1ff;
+    --texto-suave: #a9b0d6;
+    --marca: #0a6fd6;
+    --marca-hover: #1f8fff;
+    --marca-ativa: #0058ab;
+    --marca-clara: #142a5c;
+    --marca-texto: #6fb8ff;
     --cor-sucesso-claro: #12301f;
     --cor-sucesso: #4cc98a;
     --cor-sucesso-escuro: #6fd6a2;
@@ -132,7 +138,7 @@
     --cor-erro: #ff8a9b;
     --cor-secundaria-50: #13302e;
     --cor-secundaria-700: #7bcfc8;
-    --foco: 0 0 0 3px rgba(255, 138, 155, .35);
+    --foco: 0 0 0 3px rgba(111, 184, 255, .4);
     --sombra-1: 0 1px 2px rgba(0, 0, 0, .4);
     --sombra-2: 0 4px 14px rgba(0, 0, 0, .45);
     --sombra-3: 0 18px 40px rgba(0, 0, 0, .6);
@@ -140,18 +146,18 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-tema="claro"]) {
-    --fundo: #141112;
-    --superficie: #1e1a1b;
-    --superficie-2: #272223;
-    --borda: #3a3334;
-    --borda-forte: #4d4546;
-    --texto: #f3eeee;
-    --texto-suave: #b5adad;
-    --marca: #d61f3c;
-    --marca-hover: #e03a52;
-    --marca-ativa: #b5122d;
-    --marca-clara: #3a1a20;
-    --marca-texto: #ff8a9b;
+    --fundo: #0b0f2a;
+    --superficie: #131842;
+    --superficie-2: #1b2152;
+    --borda: #2a3170;
+    --borda-forte: #3a4285;
+    --texto: #eef1ff;
+    --texto-suave: #a9b0d6;
+    --marca: #0a6fd6;
+    --marca-hover: #1f8fff;
+    --marca-ativa: #0058ab;
+    --marca-clara: #142a5c;
+    --marca-texto: #6fb8ff;
     --cor-sucesso-claro: #12301f;
     --cor-sucesso: #4cc98a;
     --cor-sucesso-escuro: #6fd6a2;
@@ -164,7 +170,7 @@
     --cor-erro: #ff8a9b;
     --cor-secundaria-50: #13302e;
     --cor-secundaria-700: #7bcfc8;
-    --foco: 0 0 0 3px rgba(255, 138, 155, .35);
+    --foco: 0 0 0 3px rgba(111, 184, 255, .4);
     --sombra-1: 0 1px 2px rgba(0, 0, 0, .4);
     --sombra-2: 0 4px 14px rgba(0, 0, 0, .45);
     --sombra-3: 0 18px 40px rgba(0, 0, 0, .6);
@@ -210,9 +216,12 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .
 }
 .lateral .logo { display: flex; align-items: center; gap: var(--e-3); padding: 0 var(--e-2) var(--e-5); }
 .selo-logo {
-  width: 36px; height: 36px; border-radius: 10px; background: var(--cor-primaria-600); color: #fff;
-  display: grid; place-items: center; font-weight: 800; font-size: 1.05rem; flex: 0 0 auto;
+  width: 38px; height: 38px; border-radius: 11px; background: var(--marinho); color: #fff;
+  display: grid; place-items: center; flex: 0 0 auto; box-shadow: 0 4px 12px rgba(19, 24, 66, .25);
 }
+.selo-logo svg { width: 76%; height: 76%; }
+.nome-marca { font-weight: 800; letter-spacing: -.02em; }
+.nome-marca i { font-style: normal; background: var(--degrade-marca); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .logo-texto b { display: block; font-size: 1.05rem; color: var(--marca-texto); letter-spacing: -.01em; font-weight: 800; }
 .logo-texto small { display: block; font-size: .74rem; color: var(--texto-suave); }
 .nav { display: flex; flex-direction: column; gap: 2px; }
@@ -397,7 +406,7 @@ td.acoes .btn + .btn { margin-left: var(--e-2); }
 .metrica::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--tom, var(--borda)); }
 .metrica.destaque {
   background: linear-gradient(135deg, var(--cor-primaria-600), var(--cor-primaria-800)); color: #fff; border-color: transparent;
-  box-shadow: 0 10px 24px rgba(200, 16, 46, .28);
+  box-shadow: 0 10px 24px rgba(0, 111, 214, .28);
 }
 .metrica.destaque span { color: rgba(255, 255, 255, .88); }
 .metrica.destaque::after { display: none; }
@@ -483,7 +492,7 @@ td.acoes .btn + .btn { margin-left: var(--e-2); }
 .horarios button small { display: block; font-size: .7rem; color: var(--texto-suave); font-weight: 500; }
 .horarios button:hover { border-color: var(--marca); background: var(--marca-clara); }
 .horarios button:active { transform: scale(.95); }
-.horarios button.sel { background: var(--marca); color: #fff; border-color: var(--marca); box-shadow: 0 6px 14px rgba(200, 16, 46, .3); animation: pulsar var(--lento) var(--mola); }
+.horarios button.sel { background: var(--marca); color: #fff; border-color: var(--marca); box-shadow: 0 6px 14px rgba(0, 111, 214, .3); animation: pulsar var(--lento) var(--mola); }
 .horarios button.sel small { color: #fff; }
 
 /* Abas */
@@ -560,7 +569,7 @@ dl.detalhe dd { margin: 0; font-weight: 500; }
 .grafico .coluna:nth-child(odd) span { visibility: hidden; }
 .barra-saude { display: flex; gap: 4px; height: 6px; margin-bottom: var(--e-3); }
 .barra-saude i { border-radius: 3px; min-width: 0; }
-.p-critico { background: var(--cor-primaria-600); }
+.p-critico { background: var(--cor-erro); }
 .p-atencao { background: #e8a33d; }
 .p-saudavel { background: var(--cor-sucesso); }
 .p-espera { background: var(--cor-neutra-300); }
@@ -638,17 +647,20 @@ select.pilula { padding-right: var(--e-5); cursor: pointer; }
 /* ---------- Entrada ---------- */
 .entrada { min-height: 100vh; display: grid; grid-template-columns: 1.1fr 1fr; }
 .entrada .arte {
-  background: radial-gradient(circle at 20% 15%, var(--cor-primaria-500), transparent 55%),
-    linear-gradient(150deg, var(--cor-primaria-600) 0%, var(--cor-primaria-900) 100%);
+  background: radial-gradient(circle at 85% 10%, rgba(0, 229, 255, .22), transparent 45%),
+    radial-gradient(circle at 10% 90%, rgba(0, 134, 255, .3), transparent 50%),
+    linear-gradient(160deg, var(--marinho) 0%, var(--marinho-escuro) 100%);
   color: #fff; padding: var(--e-7); display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden;
 }
 .entrada .arte::after {
   content: ""; position: absolute; right: -120px; bottom: -120px; width: 420px; height: 420px; border-radius: 50%;
-  border: 60px solid rgba(255, 255, 255, .06);
+  border: 60px solid rgba(0, 229, 255, .05);
 }
 .entrada .arte h1 { font-size: 2.4rem; max-width: 14ch; margin: 0 0 var(--e-4); }
 .entrada .arte p { opacity: .88; max-width: 38ch; font-size: 1.05rem; }
-.entrada .arte .selo-logo { background: #fff; color: var(--cor-primaria-600); box-shadow: none; }
+.entrada .arte .selo-logo { width: 56px; height: 56px; border-radius: 16px; background: rgba(255, 255, 255, .08); box-shadow: none; }
+.entrada .arte .nome-marca { font-size: 1.6rem; }
+.entrada .arte .marca-grande { position: absolute; right: -60px; top: 50%; width: 360px; transform: translateY(-50%); opacity: .12; pointer-events: none; }
 .entrada .formulario { display: grid; place-items: center; padding: var(--e-6) var(--e-4); background: var(--superficie); }
 .entrada form { width: 100%; max-width: 380px; }
 .entrada .formulario { position: relative; }
@@ -683,7 +695,7 @@ select.pilula { padding-right: var(--e-5); cursor: pointer; }
   content: "✓"; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; flex: 0 0 auto;
   background: var(--cor-sucesso); color: var(--sobre-sucesso); font-size: .8rem; font-weight: 800;
 }
-.aviso.ruim::before { content: "!"; background: var(--cor-primaria-500); }
+.aviso.ruim::before { content: "!"; background: var(--cor-erro); }
 .aviso.ruim { animation: torrada var(--lento) var(--mola), tremerX 360ms 200ms var(--suave-saida); }
 
 /* ---------- Animações ---------- */
@@ -814,7 +826,7 @@ select.pilula { padding-right: var(--e-5); cursor: pointer; }
   .inferior a.ativo .icone { stroke-width: 2.3; }
   .inferior a.principal .bolha {
     width: 52px; height: 52px; margin-top: -22px; border-radius: 50%; display: grid; place-items: center;
-    background: var(--marca); color: #fff; box-shadow: 0 8px 20px rgba(200, 16, 46, .4); border: 4px solid var(--fundo);
+    background: var(--marca); color: #fff; box-shadow: 0 8px 20px rgba(0, 111, 214, .4); border: 4px solid var(--fundo);
   }
   .inferior a.principal .bolha .icone { width: 24px; height: 24px; stroke-width: 2.4; }
 

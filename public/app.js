@@ -39,6 +39,17 @@ const ICONES = {
   fechamento: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9.5v5M18 9.5v5"/>',
   lixeira: '<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/>',
 };
+// Símbolo do Visão+: olho com anéis no degradê azul → ciano do logotipo
+let idMarca = 0;
+const simbolo = (classe = '') => {
+  const g = `vm${++idMarca}`;
+  return `<svg class="${classe}" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0086ff"/><stop offset="1" stop-color="#00e5ff"/></linearGradient></defs>
+    <g fill="none" stroke="url(#${g})" stroke-width="4.2" stroke-linecap="round"><path d="M9.5 30.5A16 16 0 0 1 35 9.8"/><path d="M38.6 17.5A16 16 0 0 1 14 38.2"/></g>
+    <circle cx="38.6" cy="12.6" r="2.3" fill="#0086ff"/><circle cx="9.4" cy="35.4" r="2.3" fill="#00e5ff"/>
+    <circle cx="24" cy="24" r="9" fill="#fff"/><circle cx="24" cy="24" r="5" fill="#131842"/><circle cx="26.2" cy="21.6" r="1.8" fill="#fff"/></svg>`;
+};
+const nomeMarca = () => 'Visão<i>+</i>';
+
 const icone = (n) => `<svg class="icone" viewBox="0 0 24 24" aria-hidden="true">${ICONES[n] || ''}</svg>`;
 const vazio = (texto) => `<div class="vazio">${icone('vazio')}${texto}</div>`;
 const iniciais = (nome) => String(nome || '?').trim().split(/\s+/).slice(0, 2).map((p) => p[0]).join('').toUpperCase();
@@ -218,11 +229,11 @@ function renderizar() {
     ['Gestão', [m.fechamento, m.relatorios, pode('integracao') && ['configuracoes/integracao', 'Integrações', 'CRM', 'webhook'], m.configuracoes]],
   ].map(([t, l]) => [t, l.filter(Boolean)]);
   const atual = rota === 'configuracoes' && sub === 'integracao' ? 'configuracoes/integracao' : rota;
-  const logo = `<span class="selo-logo">D</span>`;
+  const logo = `<span class="selo-logo">${simbolo()}</span>`;
   $('#app').innerHTML = `
     <div class="casca">
       <aside class="lateral">
-        <div class="logo">${logo}<div class="logo-texto"><b>Óticas Diniz</b><small>Agendamentos</small></div></div>
+        <div class="logo">${logo}<div class="logo-texto"><b class="nome-marca">${nomeMarca()}</b><small>Agendamentos</small></div></div>
         <nav class="nav" aria-label="Menu principal">${secoes
           .filter(([, l]) => l.length)
           .map(
@@ -286,7 +297,8 @@ function telaEntrada() {
   $('#app').innerHTML = `
     <div class="entrada">
       <section class="arte">
-        <div class="logo" style="display:flex;align-items:center;gap:12px"><span class="selo-logo">D</span><b style="font-size:1.1rem">Óticas Diniz</b></div>
+        <div class="logo" style="display:flex;align-items:center;gap:14px"><span class="selo-logo">${simbolo()}</span><b class="nome-marca">${nomeMarca()}</b></div>
+        ${simbolo('marca-grande')}
         <div><h1>Agendamentos de exame de vista</h1><p>Acompanhe quem foi agendado, quem compareceu e quem faltou em cada unidade.</p></div>
       </section>
       <section class="formulario">
