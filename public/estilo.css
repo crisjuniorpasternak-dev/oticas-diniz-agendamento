@@ -219,9 +219,11 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .
   width: 38px; height: 38px; border-radius: 11px; background: var(--marinho); color: #fff;
   display: grid; place-items: center; flex: 0 0 auto; box-shadow: 0 4px 12px rgba(19, 24, 66, .25);
 }
-.selo-logo svg { width: 76%; height: 76%; }
-.nome-marca { font-weight: 800; letter-spacing: -.02em; }
-.nome-marca i { font-style: normal; background: var(--degrade-marca); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.selo-logo { overflow: hidden; }
+.selo-logo .simbolo { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lateral .logo { text-decoration: none; }
+.lateral .logo .selo-logo { display: none; }
+.logo-completo { display: block; width: 100%; max-width: 212px; height: auto; border-radius: var(--r-md); background: var(--marinho); }
 .logo-texto b { display: block; font-size: 1.05rem; color: var(--marca-texto); letter-spacing: -.01em; font-weight: 800; }
 .logo-texto small { display: block; font-size: .74rem; color: var(--texto-suave); }
 .nav { display: flex; flex-direction: column; gap: 2px; }
@@ -647,9 +649,8 @@ select.pilula { padding-right: var(--e-5); cursor: pointer; }
 /* ---------- Entrada ---------- */
 .entrada { min-height: 100vh; display: grid; grid-template-columns: 1.1fr 1fr; }
 .entrada .arte {
-  background: radial-gradient(circle at 85% 10%, rgba(0, 229, 255, .22), transparent 45%),
-    radial-gradient(circle at 10% 90%, rgba(0, 134, 255, .3), transparent 50%),
-    linear-gradient(160deg, var(--marinho) 0%, var(--marinho-escuro) 100%);
+  /* Fundo liso no mesmo marinho do logotipo, para a imagem se fundir */
+  background: radial-gradient(circle at 15% 100%, rgba(0, 134, 255, .22), transparent 45%), var(--marinho);
   color: #fff; padding: var(--e-7); display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden;
 }
 .entrada .arte::after {
@@ -658,9 +659,7 @@ select.pilula { padding-right: var(--e-5); cursor: pointer; }
 }
 .entrada .arte h1 { font-size: 2.4rem; max-width: 14ch; margin: 0 0 var(--e-4); }
 .entrada .arte p { opacity: .88; max-width: 38ch; font-size: 1.05rem; }
-.entrada .arte .selo-logo { width: 56px; height: 56px; border-radius: 16px; background: rgba(255, 255, 255, .08); box-shadow: none; }
-.entrada .arte .nome-marca { font-size: 1.6rem; }
-.entrada .arte .marca-grande { position: absolute; right: -60px; top: 50%; width: 360px; transform: translateY(-50%); opacity: .12; pointer-events: none; }
+.logo-entrada { display: block; width: min(320px, 80%); height: auto; position: relative; z-index: 1; }
 .entrada .formulario { display: grid; place-items: center; padding: var(--e-6) var(--e-4); background: var(--superficie); }
 .entrada form { width: 100%; max-width: 380px; }
 .entrada .formulario { position: relative; }
@@ -774,7 +773,8 @@ select.pilula { padding-right: var(--e-5); cursor: pointer; }
   :root { --lateral-largura: 84px; }
   .lateral { padding: var(--e-4) var(--e-2); align-items: center; }
   .lateral .logo { padding: 0 0 var(--e-5); }
-  .logo-texto { display: none; }
+  .logo-completo { display: none; }
+  .lateral .logo .selo-logo { display: grid; width: 48px; height: 48px; }
   .nav-item .longo { display: none; }
   .nav-item .curto { display: inline; }
   .nav { width: 100%; }
