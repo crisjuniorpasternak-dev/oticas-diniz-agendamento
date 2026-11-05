@@ -1242,15 +1242,15 @@ function formUnidade(l, aoSalvar) {
         <label>Meta diária de consultas (R$)<input name="meta_diaria" inputmode="decimal" value="${l.meta_diaria ? numeroBR(l.meta_diaria) : ''}" placeholder="Ex.: 1.000,00"></label>
         <label>Chave Pix da unidade<input name="chave_pix" value="${esc(l.chave_pix || '')}"></label>
       </div>
+      <div class="linha">
+        <label>Abre às<input name="hora_abertura" type="time" required value="${l.hora_abertura || '09:00'}"></label>
+        <label>Fecha às<input name="hora_fechamento" type="time" required value="${l.hora_fechamento || '18:00'}"></label>
+        <label>Duração (min)<input name="duracao_consulta" type="number" min="5" max="240" step="5" required value="${l.duracao_consulta || 30}"></label>
+        <label>Vagas por horário<input name="vagas_por_horario" type="number" min="1" max="50" required value="${l.vagas_por_horario || 1}"></label>
+      </div>
       ${
         nova
-          ? `<div class="linha">
-              <label>Abre às<input name="hora_abertura" type="time" required value="09:00"></label>
-              <label>Fecha às<input name="hora_fechamento" type="time" required value="18:00"></label>
-              <label>Duração (min)<input name="duracao_consulta" type="number" min="5" max="240" step="5" required value="30"></label>
-              <label>Vagas por horário<input name="vagas_por_horario" type="number" min="1" max="50" required value="1"></label>
-            </div>
-            <h3>Acesso da unidade</h3>
+          ? `<h3>Acesso da unidade</h3>
             <p class="suave">Obrigatório. É com este e-mail e senha que a unidade entra no sistema.</p>
             <div class="linha">
               <label>E-mail de acesso<input name="acesso_email" type="email" required autocomplete="off"></label>
@@ -1258,27 +1258,57 @@ function formUnidade(l, aoSalvar) {
             </div>
             <label class="check"><input type="checkbox" name="acesso_pode_agendar"> Liberar criação de agendamentos para este acesso</label>`
           : `<label class="check"><input type="checkbox" name="ativa" ${l.ativa === 0 ? '' : 'checked'}> Unidade ativa</label>
-             <p class="suave">Horários, vagas e responsáveis desta unidade ficam nas abas Horários e Usuários.</p>`
+             <p class="suave">Os horários de cada dia da semana e os feriados ficam na aba Horários.</p>`
       }
       <p class="erro"></p>
-      <button class="btn" type="submit">Salvar</button>
-    </form>`);
+      <button class="btn" type="submit">Salvar dados da unidade</button>
+    </form>
+    ${nova ? '' : `<section class="equipe-unidade"><div class="cabeca-cartao"><h3>Equipe da unidade</h3><button class="btn sec peq" id="eq-novo" type="button">+ Adicionar pessoa</button></div>
+      <p class="suave">Gerente, recepção e o acesso da unidade. Toque em alguém para mudar nome, e-mail, senha, perfil ou passar para outra unidade.</p>
+      <div id="eq-lista"><div class="esqueleto"></div></div></section>`}`);
   const f = $('#fl', m);
+  if (!nova) equipeDaUnidade(l, $('#eq-lista', m), aoSalvar);
   f.onsubmit = (e) => {
     e.preventDefault();
     tentar(f, async () => {
       const d = dadosForm(f);
-      if (nova) {
-        d.duracao_consulta = Number(d.duracao_consulta);
-        d.vagas_por_horario = Number(d.vagas_por_horario);
-        d.acesso_pode_agendar = !!$('[name=acesso_pode_agendar]', f).checked;
-      } else d.ativa = $('[name=ativa]', f).checked;
+      d.duracao_consulta = Number(d.duracao_consulta);
+      d.vagas_por_horario = Number(d.vagas_por_horario);
+      if (nova) d.acesso_pode_agendar = !!$('[name=acesso_pode_agendar]', f).checked;
+      else d.ativa = $('[name=ativa]', f).checked;
       await api(nova ? 'POST' : 'PUT', nova ? '/api/lojas' : `/api/lojas/${l.id}`, d);
       avisar('Unidade salva.');
       fecharModal();
       aoSalvar();
     });
   };
+}
+
+// Pessoas ligadas à unidade, editáveis sem sair da unidade
+async function equipeDaUnidade(l, el, aoSalvar) {
+  const voltar = async () => formUnidade((await api('GET', '/api/lojas?todas=1')).find((x) => x.id === l.id) || l, aoSalvar);
+  $('#eq-novo').onclick = () => formUsuario({ perfil: 'atendente', loja_id: l.id, ativo: 1 }, voltar, voltar);
+  let lista;
+  try {
+    lista = await api('GET', `/api/usuarios?loja_id=${l.id}`);
+  } catch (e) {
+    el.innerHTML = `<p class="erro">${esc(e.message)}</p>`;
+    return;
+  }
+  el.innerHTML = lista.length
+    ? `<ul class="lista-equipe">${lista
+        .map(
+          (u) => `<li class="${u.editavel ? 'clicavel' : ''} ${u.ativo ? '' : 'inativo'}" data-u="${u.id}">
+            <span class="avatar">${esc(iniciais(u.nome))}</span>
+            <div><b>${esc(u.nome)}</b><small>${esc(u.email)}</small><small class="perfil-cel">${esc(u.perfil_rotulo)}</small></div>
+            <span class="selo">${esc(u.perfil_rotulo)}</span>
+            <small class="suave">${u.ativo ? (u.pode_agendar ? 'Pode agendar' : 'Só acompanha') : 'Inativo'}</small>
+            ${u.editavel ? `<span class="btn-icone" aria-hidden="true">${icone('proximo')}</span>` : ''}
+          </li>`
+        )
+        .join('')}</ul>`
+    : vazio('Ninguém ligado a esta unidade ainda.');
+  $$('li.clicavel[data-u]', el).forEach((li) => (li.onclick = () => formUsuario(lista.find((u) => u.id === Number(li.dataset.u)), voltar, voltar)));
 }
 
 // Usuários
@@ -1326,10 +1356,11 @@ CONFIG.usuarios = async (el) => {
   );
 };
 
-function formUsuario(u, aoSalvar) {
+function formUsuario(u, aoSalvar, voltar) {
   const novo = !u.id;
   const perfis = perfisPermitidos();
   const m = abrirModal(`
+    ${voltar ? `<button class="btn sec peq voltar" type="button" id="fu-voltar">${icone('anterior')} Voltar para a unidade</button>` : ''}
     <h2>${novo ? 'Novo usuário' : 'Editar ' + esc(u.nome)}</h2>
     <form id="fu">
       <label>Nome<input name="nome" required value="${esc(u.nome || '')}"></label>
@@ -1349,6 +1380,7 @@ function formUsuario(u, aoSalvar) {
       <button class="btn" type="submit">Salvar</button>
     </form>`);
   const f = $('#fu', m);
+  if (voltar) $('#fu-voltar', m).onclick = voltar;
   const ajustar = () => {
     const perfil = $('[name=perfil]', f).value;
     if ($('#campo-loja', f)) $('#campo-loja', f).hidden = perfil === 'admin' || perfil === 'supervisor';

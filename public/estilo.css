@@ -717,6 +717,25 @@ select.pilula { padding-right: var(--e-5); cursor: pointer; }
 /* Computador grande: 1280px+ usa a base inteira */
 
 /* Notebook e tablet na horizontal: 1024–1279px */
+/* ---------- Equipe da unidade (dentro de Editar unidade) ---------- */
+.equipe-unidade { margin-top: var(--e-5); padding-top: var(--e-5); border-top: 1px solid var(--borda); }
+.equipe-unidade h3 { margin: 0; }
+.lista-equipe { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e-2); }
+.lista-equipe li { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-2) var(--e-3); border: 1px solid var(--borda); border-radius: var(--r-md); }
+.lista-equipe li.clicavel { cursor: pointer; transition: background var(--rapido), border-color var(--rapido); }
+.lista-equipe li.clicavel:hover { background: var(--marca-clara); border-color: transparent; }
+.lista-equipe li.inativo { opacity: .6; }
+.lista-equipe li > div { flex: 1; min-width: 0; }
+.lista-equipe li > div b, .lista-equipe li > div small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lista-equipe li > div small { color: var(--texto-suave); font-size: .8rem; }
+.modal .voltar { margin: 0 0 var(--e-3); border-color: transparent; padding-left: var(--e-2); color: var(--marca-texto); }
+.lista-equipe .selo { flex: 0 0 auto; white-space: nowrap; }
+.lista-equipe .perfil-cel { display: none !important; }
+@media (max-width: 767px) {
+  .lista-equipe li > small, .lista-equipe li > .selo { display: none; }
+  .lista-equipe .perfil-cel { display: block !important; color: var(--marca-texto) !important; font-weight: 600; }
+}
+
 /* ---------- Fechamento do dia ---------- */
 .cabeca-cartao { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--e-2) var(--e-4); margin-bottom: var(--e-3); }
 .cabeca-cartao h2 { margin: 0; }

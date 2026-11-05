@@ -355,3 +355,20 @@ test('fechamento do dia: gerente lança consultas, totais e relatório', async (
   const relGer = await ger('GET', '/api/fechamentos/relatorio?inicio=2026-10-01&fim=2026-11-02');
   assert.strictEqual(relGer.corpo.geral.dias, 4);
 });
+
+test('editar unidade: dados, horários e troca da equipe', async () => {
+  const adm = await entrar('admin@diniz.com');
+  const lojas = (await adm('GET', '/api/lojas?todas=1')).corpo;
+  const sh = lojas.find((l) => l.nome.includes('Shopping'));
+  const r = await adm('PUT', `/api/lojas/${sh.id}`, { nome: 'Óticas Diniz Shopping Sul', meta_diaria: '1.500,00', chave_pix: '123', hora_abertura: '09:00', hora_fechamento: '21:00', duracao_consulta: 20, vagas_por_horario: 3 });
+  assert.strictEqual(r.status, 200, JSON.stringify(r.corpo));
+  assert.deepStrictEqual([r.corpo.nome, r.corpo.meta_diaria, r.corpo.chave_pix, r.corpo.hora_fechamento, r.corpo.duracao_consulta, r.corpo.vagas_por_horario], ['Óticas Diniz Shopping Sul', 1500, '123', '21:00', 20, 3]);
+
+  // Passa um atendente para esta unidade e confere a equipe dela
+  const novo = await adm('POST', '/api/usuarios', { nome: 'Rec Troca', email: 'rec.troca@diniz.com', senha: 'senha-forte-1', perfil: 'atendente', loja_id: ids.centro });
+  assert.strictEqual(novo.status, 201, JSON.stringify(novo.corpo));
+  assert.strictEqual((await adm('PUT', `/api/usuarios/${novo.corpo.id}`, { loja_id: sh.id })).status, 200);
+  const equipe = (await adm('GET', `/api/usuarios?loja_id=${sh.id}`)).corpo;
+  assert.ok(equipe.some((u) => u.email === 'rec.troca@diniz.com'));
+  assert.ok(!(await adm('GET', `/api/usuarios?loja_id=${ids.centro}`)).corpo.some((u) => u.email === 'rec.troca@diniz.com'));
+});
