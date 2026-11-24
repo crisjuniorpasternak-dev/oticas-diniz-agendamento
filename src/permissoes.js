@@ -44,6 +44,7 @@ function permissoes(u) {
     unidades: ehAdmin(u),
     horarios: gerencia(u),
     integracao: ehAdmin(u),
+    whatsapp: gerencia(u),
     logs: ehPrincipal(u),
     liberar_agendamento: ehAdmin(u),
     varias_unidades: variasUnidades(u),

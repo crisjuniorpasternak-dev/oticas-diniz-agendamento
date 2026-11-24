@@ -7,6 +7,7 @@ const { criarUnidade, configuracao, definirConfiguracao, novoToken } = require('
 const { PERFIS, ehAdmin, ehPrincipal, ehSupervisor, variasUnidades, gerencia, podeAgendar, perfisGerenciaveis, permissoes } = require('./permissoes');
 const agenda = require('./agenda');
 const integracao = require('./integracao');
+const whatsapp = require('./whatsapp');
 
 const DURACAO_SESSAO_H = 12;
 const STATUS = ['agendado', 'confirmado', 'compareceu', 'faltou', 'cancelado'];
@@ -31,7 +32,9 @@ const dinheiro = (v) => {
   return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN;
 };
 
-function criarApp(db, { agora = () => new Date(), fetchImpl = fetch } = {}) {
+function criarApp(db, { agora = () => new Date(), fetchImpl = fetch, evolution: confEvolution = whatsapp.configuracaoEvolution() } = {}) {
+  const evolution = whatsapp.criarClienteEvolution({ ...confEvolution, fetchImpl: confEvolution.fetchImpl || fetchImpl });
+  const instanciaDa = (lojaId) => whatsapp.nomeInstancia(confEvolution.prefixo || 'visaomais', lojaId);
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '200kb' }));
@@ -146,11 +149,11 @@ function criarApp(db, { agora = () => new Date(), fetchImpl = fetch } = {}) {
   app.get('/api/auth/me', async (req, res) => {
     if (!req.usuario) {
       // Mostra os acessos de demonstração na tela de login só quando o banco é o de demonstração
-      const demo = !!(await db.get("SELECT 1 FROM usuarios WHERE email = 'admin@diniz.com'")) && !process.env.VERCEL;
-      return res.json({ usuario: null, demo });
+      const demo = !!(await db.get("SELECT 1 FROM usuarios WHERE email = 'admin@diniz.com'")) && (!process.env.VERCEL || process.env.MODO_TESTE === '1');
+      return res.json({ usuario: null, demo, teste: process.env.MODO_TESTE === '1' });
     }
     const loja = req.usuario.loja_id ? await db.get('SELECT id, nome FROM lojas WHERE id = ?', req.usuario.loja_id) : null;
-    res.json({ usuario: usuarioPublico(req.usuario), loja, permissoes: permissoes(req.usuario) });
+    res.json({ usuario: usuarioPublico(req.usuario), loja, permissoes: permissoes(req.usuario), teste: process.env.MODO_TESTE === '1' });
   });
 
   app.put('/api/perfil', exigirLogin, async (req, res) => {
@@ -994,6 +997,126 @@ function criarApp(db, { agora = () => new Date(), fetchImpl = fetch } = {}) {
   });
 
   // ---------- Front-end ----------
+  // ---------- WhatsApp (Evolution API) ----------
+  // Erros da Evolution viram respostas claras para a tela
+  const comEvolution = async (fn) => {
+    try {
+      return await fn();
+    } catch (e) {
+      if (e instanceof whatsapp.ErroEvolution) falha(e.status, e.message);
+      throw e;
+    }
+  };
+  const lojaVisivel = async (u, id) => {
+    garantirLoja(u, id);
+    const l = await db.get('SELECT id, nome FROM lojas WHERE id = ?', Number(id));
+    if (!l) falha(404, 'Unidade não encontrada.');
+    return l;
+  };
+
+  // Situação do WhatsApp de cada unidade visível
+  app.get('/api/whatsapp', exigir('whatsapp'), async (req, res) => {
+    const [cond, params] = condLojas(req.usuario, 'id');
+    const lojas = await db.all(`SELECT id, nome FROM lojas WHERE ativa = 1 AND ${cond} ORDER BY nome`, ...params);
+    if (!evolution.configurado) return res.json({ configurado: false, unidades: lojas.map((l) => ({ loja_id: l.id, loja_nome: l.nome, estado: 'desconectado' })) });
+    let instancias = [];
+    let erro = null;
+    try {
+      instancias = await evolution.listar();
+    } catch (e) {
+      erro = e.message;
+    }
+    const porNome = Object.fromEntries(instancias.map((i) => [i.nome, i]));
+    res.json({
+      configurado: true,
+      erro,
+      unidades: lojas.map((l) => {
+        const i = porNome[instanciaDa(l.id)];
+        return { loja_id: l.id, loja_nome: l.nome, instancia: instanciaDa(l.id), criada: !!i, estado: i?.estado || 'desconectado', numero: i?.numero || null, nome_perfil: i?.nome_perfil || null, foto: i?.foto || null };
+      }),
+    });
+  });
+
+  // Gera o QR code (cria a instância da unidade na primeira vez)
+  app.post('/api/whatsapp/:loja/conectar', exigir('whatsapp'), async (req, res) => {
+    const l = await lojaVisivel(req.usuario, req.params.loja);
+    const nome = instanciaDa(l.id);
+    const numero = req.body.numero ? whatsapp.numeroWhatsapp(req.body.numero) : null;
+    if (req.body.numero && !numero) falha(400, 'Informe o número com DDD, por exemplo (47) 99999-0000.');
+    const r = await comEvolution(async () => {
+      let estado = await evolution.estado(nome);
+      if (estado === 'inexistente') {
+        const criada = await evolution.criar(nome);
+        await auditar(req.usuario.id, 'criar_instancia', 'whatsapp', l.id, { instancia: nome });
+        estado = 'aguardando';
+        const qr = criada?.qrcode?.base64;
+        if (qr && !numero) return { estado, qr: qr.startsWith('data:') ? qr : `data:image/png;base64,${qr}`, codigo_pareamento: criada.qrcode.pairingCode || null };
+      }
+      if (estado === 'conectado') return { estado };
+      const c = await evolution.conectar(nome, numero);
+      return { ...c, estado: c.estado === 'conectado' ? 'conectado' : 'aguardando' };
+    });
+    res.json({ instancia: nome, ...r });
+  });
+
+  app.get('/api/whatsapp/:loja/estado', exigir('whatsapp'), async (req, res) => {
+    const l = await lojaVisivel(req.usuario, req.params.loja);
+    const estado = await comEvolution(() => evolution.estado(instanciaDa(l.id)));
+    res.json({ estado: estado === 'inexistente' ? 'desconectado' : estado });
+  });
+
+  app.post('/api/whatsapp/:loja/desconectar', exigir('whatsapp'), async (req, res) => {
+    const l = await lojaVisivel(req.usuario, req.params.loja);
+    const nome = instanciaDa(l.id);
+    await comEvolution(async () => {
+      const estado = await evolution.estado(nome);
+      if (estado === 'inexistente') return;
+      // Desliga o aparelho e apaga a instância, para o próximo QR começar do zero
+      await evolution.sair(nome).catch(() => {});
+      await evolution.excluir(nome);
+    });
+    await auditar(req.usuario.id, 'desconectar', 'whatsapp', l.id, { instancia: nome });
+    res.json({ ok: true });
+  });
+
+  // Envia uma mensagem de texto pelo WhatsApp da unidade
+  const enviarWhatsapp = async (u, lojaId, numeroInformado, textoInformado, agendamentoId) => {
+    const numero = whatsapp.numeroWhatsapp(numeroInformado);
+    if (!numero) falha(400, 'Número inválido. Use o DDD, por exemplo (47) 99999-0000.');
+    const texto = String(textoInformado || '').trim();
+    if (!texto) falha(400, 'Escreva a mensagem.');
+    if (texto.length > 4000) falha(400, 'Mensagem muito longa (máximo de 4000 caracteres).');
+    try {
+      const r = await comEvolution(() => evolution.enviarTexto(instanciaDa(lojaId), numero, texto));
+      await db.run('INSERT INTO whatsapp_mensagens (loja_id, usuario_id, agendamento_id, numero, texto, sucesso, detalhe) VALUES (?,?,?,?,?,1,?)', lojaId, u.id, agendamentoId ?? null, numero, texto, String(r?.key?.id || '').slice(0, 200));
+      return { ok: true, numero };
+    } catch (e) {
+      await db.run('INSERT INTO whatsapp_mensagens (loja_id, usuario_id, agendamento_id, numero, texto, sucesso, detalhe) VALUES (?,?,?,?,?,0,?)', lojaId, u.id, agendamentoId ?? null, numero, texto, String(e.message).slice(0, 500));
+      throw e;
+    }
+  };
+
+  app.post('/api/whatsapp/:loja/enviar', exigir('whatsapp'), async (req, res) => {
+    const l = await lojaVisivel(req.usuario, req.params.loja);
+    res.json(await enviarWhatsapp(req.usuario, l.id, req.body.numero, req.body.texto));
+  });
+
+  app.get('/api/whatsapp/:loja/mensagens', exigir('whatsapp'), async (req, res) => {
+    const l = await lojaVisivel(req.usuario, req.params.loja);
+    res.json(
+      await db.all(
+        `SELECT m.*, u.nome usuario_nome FROM whatsapp_mensagens m LEFT JOIN usuarios u ON u.id = m.usuario_id WHERE m.loja_id = ? ORDER BY m.id DESC LIMIT 50`,
+        l.id
+      )
+    );
+  });
+
+  // Lembrete ao cliente de um agendamento (qualquer usuário que vê o agendamento)
+  app.post('/api/agendamentos/:id/whatsapp', exigirLogin, async (req, res) => {
+    const a = await buscarAgendamento(req.usuario, req.params.id);
+    res.json(await enviarWhatsapp(req.usuario, a.loja_id, req.body.numero || a.cliente_telefone, req.body.texto, a.id));
+  });
+
   app.use(express.static(path.join(__dirname, '..', 'public')));
   app.use('/api', (req, res) => res.status(404).json({ erro: 'Rota não encontrada.' }));
 

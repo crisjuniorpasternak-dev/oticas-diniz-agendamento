@@ -934,3 +934,21 @@ select.pilula { padding-right: var(--e-5); cursor: pointer; }
 .calendario button { position: relative; }
 .calendario .qtd { padding: 0 4px; }
 }
+
+/* ---------- WhatsApp ---------- */
+.wpp-lista { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+.wpp-cartao { align-items: flex-start; }
+.wpp-acoes { margin-top: var(--e-3); gap: var(--e-2); flex-wrap: wrap; }
+.wpp-icone.conectado { background: #e6f9ee; color: #128c4a; }
+.wpp-foto { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; display: block; }
+.wpp-passos { padding-left: 1.2em; margin: 0 0 var(--e-3); line-height: 1.6; }
+.wpp-qr { display: grid; place-items: center; gap: var(--e-3); min-height: 260px; padding: var(--e-3); background: #fff; border: 1px solid var(--borda); border-radius: 12px; }
+.wpp-qr img { width: 260px; height: 260px; image-rendering: pixelated; }
+.wpp-codigo { font: 700 1.8rem/1 ui-monospace, monospace; letter-spacing: .12em; color: #131842; }
+.wpp-ok { width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; background: #e6f9ee; color: #128c4a; }
+.wpp-ok .icone { width: 56px; height: 56px; stroke-width: 2.4; }
+.wpp-status { text-align: center; margin: var(--e-3) 0; }
+.aviso-cartao { margin-bottom: var(--e-4); border-left: 4px solid #006fd6; }
+.aviso-cartao.ruim { border-left-color: var(--cor-erro, #d92d20); }
+.selo-teste { background: #fff4d6; color: #8a5a00; border: 1px solid #f2d58a; font-weight: 600; }
+@media (max-width: 640px) { .wpp-lista { grid-template-columns: 1fr; } .selo-teste { display: none; } }

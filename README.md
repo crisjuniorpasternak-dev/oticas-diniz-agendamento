@@ -97,3 +97,17 @@ src/db.js           esquema do banco, migração e dados de demonstração
 public/             interface web (HTML, CSS e JavaScript puro)
 test/               testes automatizados (node --test)
 ```
+
+## WhatsApp (Evolution API)
+
+Menu **WhatsApp** (administrador, supervisor e gerente): cada unidade conecta o próprio WhatsApp lendo o QR code dentro do sistema (ou com código de pareamento pelo número). Depois disso dá para enviar mensagens avulsas e, no detalhe de um agendamento, mandar o lembrete ao cliente pelo botão **WhatsApp** (qualquer usuário da unidade). Tudo o que é enviado fica no histórico da unidade.
+
+O sistema cria na Evolution uma instância por unidade, chamada `<prefixo>-unidade-<id>`, e só mexe nessas instâncias. Variáveis de ambiente (a chave nunca vai para o código):
+
+| Variável | Exemplo |
+|---|---|
+| `EVOLUTION_API_URL` | `https://sua-evolution.up.railway.app` |
+| `EVOLUTION_API_KEY` | a `AUTHENTICATION_API_KEY` da Evolution |
+| `EVOLUTION_PREFIXO` | opcional, padrão `visaomais` |
+
+`MODO_TESTE=1` marca o ambiente paralelo de testes: mostra o selo "Ambiente de teste" e, sem Turso configurado, usa um banco temporário com os dados de demonstração.

@@ -37,6 +37,8 @@ const ICONES = {
   webhook: '<circle cx="12" cy="6" r="2.5"/><circle cx="6" cy="17" r="2.5"/><circle cx="18" cy="17" r="2.5"/><path d="M10.8 8.2 7.2 14.8M8.5 17h7M13.2 8.2l3.6 6.6"/>',
   proximo: '<path d="m9 6 6 6-6 6"/>',
   fechamento: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9.5v5M18 9.5v5"/>',
+  whatsapp: '<path d="M4 20l1.3-4A8 8 0 1 1 8 18.8Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.4-1.9-.9-.8.8a4 4 0 0 1-2.4-2.4l.8-.8-.9-1.9Z"/>',
+  enviar: '<path d="M21 3 10 14M21 3l-7 18-4-7-7-4Z"/>',
   lixeira: '<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/>',
 };
 // Logotipo enviado pelo cliente (public/logo.png) e o símbolo recortado dele (public/simbolo.png)
@@ -169,6 +171,7 @@ function menu() {
   if (pode('agendar')) m.push(['novo', 'Novo agendamento', 'Novo']);
   if (pode('fechamento')) m.push(['fechamento', 'Fechamento do dia', 'Caixa']);
   if (pode('relatorios')) m.push(['relatorios', 'Relatórios', 'Relatórios']);
+  if (pode('whatsapp')) m.push(['whatsapp', 'WhatsApp', 'WhatsApp']);
   if (pode('usuarios') || pode('horarios') || pode('unidades')) m.push(['configuracoes', 'Configurações', 'Ajustes']);
   return m;
 }
@@ -190,7 +193,7 @@ async function iniciar() {
     estado.demo = !!me.demo;
     return telaEntrada();
   }
-  Object.assign(estado, { usuario: me.usuario, loja: me.loja, permissoes: me.permissoes });
+  Object.assign(estado, { usuario: me.usuario, loja: me.loja, permissoes: me.permissoes, teste: !!me.teste });
   estado.lojas = await api('GET', '/api/lojas');
   const salva = lembrar('unidade');
   estado.unidade = variasUnidades() && salva && estado.lojas.some((l) => String(l.id) === salva) ? Number(salva) : null;
@@ -218,7 +221,7 @@ function renderizar() {
   const secoes = [
     ['', [m.inicio]],
     ['Agenda', [m.agendamentos, m.novo, variasUnidades() && ['unidades', 'Unidades', 'Unidades']]],
-    ['Gestão', [m.fechamento, m.relatorios, pode('integracao') && ['configuracoes/integracao', 'Integrações', 'CRM', 'webhook'], m.configuracoes]],
+    ['Gestão', [m.fechamento, m.relatorios, m.whatsapp, pode('integracao') && ['configuracoes/integracao', 'Integrações', 'CRM', 'webhook'], m.configuracoes]],
   ].map(([t, l]) => [t, l.filter(Boolean)]);
   const atual = rota === 'configuracoes' && sub === 'integracao' ? 'configuracoes/integracao' : rota;
   const logo = `<span class="selo-logo">${simbolo()}</span>`;
@@ -252,6 +255,7 @@ function renderizar() {
               : `<span>${esc(estado.loja?.nome || '')}</span>`
           }</div>
           <div class="espaco"></div>
+          ${estado.teste ? '<span class="pilula selo-teste" title="Ambiente paralelo de testes, separado da produção">Ambiente de teste</span>' : ''}
           ${botaoTema()}
           <span class="pilula data-hoje">${icone('agendamentos')} ${diaSemana(hoje())}, ${dataBR(hoje())}</span>
           <a href="#/perfil" class="usuario" title="Meu perfil"><span class="nome"><b>${esc(u.nome)}</b><small>${esc(u.perfil_rotulo)}</small></span><span class="avatar">${esc(iniciais(u.nome))}</span></a>
@@ -604,7 +608,9 @@ async function detalheAgendamento(id, aoMudar) {
       ${a.motivo_cancelamento ? `<dt>Cancelamento</dt><dd>${esc(a.motivo_cancelamento)}</dd>` : ''}
       <dt>Origem</dt><dd>${a.origem === 'crm' ? `CRM${a.id_externo ? ` (id ${esc(a.id_externo)})` : ''}` : `Sistema${a.criado_por_nome ? ` · por ${esc(a.criado_por_nome)}` : ''}`}</dd>
     </dl>
-    <div class="acoes">${acoesPara(a).map(([k, n, c]) => `<button class="${c}" data-acao="${k}">${n}</button>`).join('') || '<span class="suave">Nenhuma ação disponível.</span>'}</div>`);
+    <div class="acoes">${acoesPara(a).map(([k, n, c]) => `<button class="${c}" data-acao="${k}">${n}</button>`).join('') || '<span class="suave">Nenhuma ação disponível.</span>'}
+      ${a.cliente_telefone ? `<button class="btn sec" id="wpp-lembrete">${icone('whatsapp')} WhatsApp</button>` : ''}</div>`);
+  if ($('#wpp-lembrete', m)) $('#wpp-lembrete', m).onclick = () => mensagemWhatsapp(a);
   $$('[data-acao]', m).forEach(
     (b) =>
       (b.onclick = async () => {
@@ -1630,5 +1636,184 @@ TELAS.perfil = (el) => {
     });
   };
 };
+
+// ---------- WhatsApp (Evolution API) ----------
+const ESTADO_WPP = {
+  conectado: ['Conectado', 'st-compareceu'],
+  aguardando: ['Aguardando leitura do QR', 'st-confirmado'],
+  desconectado: ['Desconectado', 'st-cancelado'],
+};
+const seloWpp = (e) => `<span class="selo ${ESTADO_WPP[e]?.[1] || ''}">${ESTADO_WPP[e]?.[0] || esc(e)}</span>`;
+const foneBR = (n) => {
+  const d = String(n || '').replace(/^55/, '');
+  return d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}` : d.length === 10 ? `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}` : n || '';
+};
+
+TELAS.whatsapp = async (el) => {
+  const c = await api('GET', '/api/whatsapp');
+  const unidade = unidadeAtual();
+  const lista = unidade ? c.unidades.filter((x) => x.loja_id === Number(unidade)) : c.unidades;
+  el.innerHTML = `
+    <div class="cabeca"><div><h1>WhatsApp</h1><p class="suave">Conecte o WhatsApp de cada unidade lendo o QR code e envie mensagens aos clientes pelo sistema.</p></div>
+      <button class="btn sec" id="wpp-atualizar">Atualizar</button></div>
+    ${
+      !c.configurado
+        ? `<div class="cartao aviso-cartao"><b>Evolution API ainda não configurada.</b><p class="suave" style="margin:6px 0 0">Defina as variáveis <code>EVOLUTION_API_URL</code> e <code>EVOLUTION_API_KEY</code> na hospedagem e faça um novo deploy.</p></div>`
+        : c.erro
+          ? `<div class="cartao aviso-cartao ruim"><b>Não foi possível consultar a Evolution API.</b><p class="suave" style="margin:6px 0 0">${esc(c.erro)}</p></div>`
+          : ''
+    }
+    <div class="integracoes wpp-lista">
+      ${
+        lista
+          .map(
+            (u) => `<div class="integracao wpp-cartao" data-loja="${u.loja_id}">
+          <span class="logo-int">${u.foto ? `<img class="wpp-foto" src="${esc(u.foto)}" alt="" referrerpolicy="no-referrer">` : `<span class="logo-int-icone wpp-icone ${u.estado}">${icone('whatsapp')}</span>`}</span>
+          <div class="info"><b>${esc(u.loja_nome)} ${seloWpp(u.estado)}</b>
+            <small>${u.estado === 'conectado' ? esc([u.nome_perfil, foneBR(u.numero)].filter(Boolean).join(' · ')) : 'Nenhum WhatsApp conectado'}</small>
+            <div class="acoes wpp-acoes">
+              ${
+                u.estado === 'conectado'
+                  ? `<button class="btn peq" data-wpp="enviar">${icone('enviar')} Enviar mensagem</button><button class="btn sec peq" data-wpp="historico">Histórico</button><button class="btn sec peq" data-wpp="desconectar">Desconectar</button>`
+                  : `<button class="btn peq" data-wpp="conectar" ${c.configurado ? '' : 'disabled'}>${icone('link')} Conectar com QR code</button>${u.criada ? `<button class="btn sec peq" data-wpp="desconectar">Apagar instância</button>` : ''}<button class="btn sec peq" data-wpp="historico">Histórico</button>`
+              }
+            </div>
+          </div></div>`
+          )
+          .join('') || vazio('Nenhuma unidade ativa.')
+      }
+    </div>`;
+  const recarregar = () => estado.usuario && location.hash.startsWith('#/whatsapp') && TELAS.whatsapp(el);
+  $('#wpp-atualizar', el).onclick = recarregar;
+  $$('[data-wpp]', el).forEach(
+    (b) =>
+      (b.onclick = async () => {
+        const u = lista.find((x) => x.loja_id === Number(b.closest('[data-loja]').dataset.loja));
+        const acao = b.dataset.wpp;
+        if (acao === 'conectar') return conectarWhatsapp(u, recarregar);
+        if (acao === 'enviar') return mensagemWhatsapp(null, u);
+        if (acao === 'historico') return historicoWhatsapp(u);
+        if (acao === 'desconectar') {
+          if (!confirm(`Desconectar o WhatsApp da unidade ${u.loja_nome}? Para voltar a enviar será preciso ler o QR code de novo.`)) return;
+          b.classList.add('carregando');
+          try {
+            await api('POST', `/api/whatsapp/${u.loja_id}/desconectar`, {});
+            avisar('WhatsApp desconectado.');
+            recarregar();
+          } catch (e) {
+            avisar(e.message, true);
+            b.classList.remove('carregando');
+          }
+        }
+      })
+  );
+};
+
+// Janela com o QR code: renova o código e acompanha a conexão até o celular ler
+function conectarWhatsapp(u, aoConectar) {
+  const m = abrirModal(`
+    <h2>Conectar WhatsApp · ${esc(u.loja_nome)}</h2>
+    <ol class="wpp-passos suave">
+      <li>Abra o WhatsApp no celular da unidade.</li>
+      <li>Toque em <b>Mais opções ⋮</b> ou <b>Configurações</b> e depois em <b>Aparelhos conectados</b>.</li>
+      <li>Toque em <b>Conectar um aparelho</b> e aponte a câmera para o código abaixo.</li>
+    </ol>
+    <div class="wpp-qr" id="wpp-qr"><div class="esqueleto" style="width:240px;height:240px"></div></div>
+    <p class="suave wpp-status" id="wpp-status">Gerando o QR code…</p>
+    <details><summary>Prefiro conectar com um código (sem câmera)</summary>
+      <form id="wpp-par" class="linha" style="align-items:end;margin-top:8px">
+        <label>Número do WhatsApp da unidade<input name="numero" placeholder="(47) 99999-0000" required></label>
+        <button class="btn sec" type="submit">Gerar código</button>
+      </form>
+      <p class="erro"></p>
+      <p class="suave">No celular, em <b>Conectar um aparelho</b>, toque em <b>Conectar com número de telefone</b> e digite o código.</p>
+    </details>`);
+  let vivo = true;
+  let ultimoQr = 0;
+  const parar = () => (vivo = false);
+  const aberto = () => vivo && m.isConnected && !$('#modal').hidden && $('#wpp-qr', m);
+  const status = (t) => $('#wpp-status', m) && ($('#wpp-status', m).textContent = t);
+  const mostrar = (r) => {
+    if (r.estado === 'conectado') return concluido();
+    if (r.qr) $('#wpp-qr', m).innerHTML = `<img src="${r.qr}" alt="QR code para conectar o WhatsApp" width="260" height="260">`;
+    if (r.codigo_pareamento) $('#wpp-qr', m).insertAdjacentHTML('beforeend', `<div class="wpp-codigo">${esc(r.codigo_pareamento.replace(/(.{4})(?=.)/, '$1-'))}</div>`);
+    status(r.qr || r.codigo_pareamento ? 'Aguardando a leitura no celular… o código é renovado sozinho.' : 'A Evolution não devolveu o QR code. Tente "Atualizar" em alguns segundos.');
+    ultimoQr = Date.now();
+  };
+  const concluido = () => {
+    parar();
+    $('#wpp-qr', m).innerHTML = `<div class="wpp-ok">${icone('ok')}</div>`;
+    status('WhatsApp conectado! Já dá para enviar mensagens por esta unidade.');
+    avisar('WhatsApp conectado.');
+    aoConectar && aoConectar();
+    setTimeout(() => !$('#modal').hidden && $('#wpp-qr', m) && fecharModal(), 2500);
+  };
+  const gerar = async (numero) => {
+    const r = await api('POST', `/api/whatsapp/${u.loja_id}/conectar`, numero ? { numero } : {});
+    if (aberto()) mostrar(r);
+  };
+  gerar().catch((e) => {
+    status(e.message);
+    $('#wpp-qr', m).innerHTML = '';
+    parar();
+  });
+  (async function acompanhar() {
+    while (true) {
+      await new Promise((r) => setTimeout(r, 3000));
+      if (!aberto()) return parar();
+      try {
+        const { estado: e } = await api('GET', `/api/whatsapp/${u.loja_id}/estado`);
+        if (!aberto()) return parar();
+        if (e === 'conectado') return concluido();
+        if (Date.now() - ultimoQr > 35000) await gerar(); // o QR do WhatsApp vale por cerca de 40 s
+      } catch {}
+    }
+  })();
+  const fp = $('#wpp-par', m);
+  fp.onsubmit = (ev) => {
+    ev.preventDefault();
+    tentar(fp.parentElement, () => gerar(dadosForm(fp).numero));
+  };
+}
+
+// Enviar mensagem: avulsa pela unidade, ou lembrete de um agendamento
+function mensagemWhatsapp(a, u) {
+  const nome = a ? String(a.cliente_nome || '').trim().split(/\s+/)[0] : '';
+  const texto = a
+    ? `Olá, ${nome}! Aqui é da ${a.loja_nome}. Passando para lembrar do seu exame de vista ${a.data === hoje() ? 'hoje' : `${diaSemana(a.data).toLowerCase()}, ${dataBR(a.data)},`} às ${a.hora}. Podemos confirmar a sua presença?`
+    : '';
+  const m = abrirModal(`
+    <h2>${a ? `WhatsApp para ${esc(a.cliente_nome)}` : `Enviar mensagem · ${esc(u.loja_nome)}`}</h2>
+    <p class="suave">Vai pelo WhatsApp conectado da unidade${a ? ` ${esc(a.loja_nome)}` : ''}.</p>
+    <form id="fw">
+      <label>Número<input name="numero" required value="${esc(a?.cliente_telefone || '')}" placeholder="(47) 99999-0000"></label>
+      <label>Mensagem<textarea name="texto" rows="6" required maxlength="4000">${esc(texto)}</textarea></label>
+      <p class="erro"></p>
+      <div class="acoes"><button class="btn" type="submit">${icone('enviar')} Enviar</button><button class="btn sec" type="button" data-fechar>Cancelar</button></div>
+    </form>`);
+  const f = $('#fw', m);
+  f.onsubmit = (e) => {
+    e.preventDefault();
+    tentar(f, async () => {
+      const d = dadosForm(f);
+      const r = a ? await api('POST', `/api/agendamentos/${a.id}/whatsapp`, d) : await api('POST', `/api/whatsapp/${u.loja_id}/enviar`, d);
+      avisar(`Mensagem enviada para ${foneBR(r.numero)}.`);
+      fecharModal();
+    });
+  };
+}
+
+async function historicoWhatsapp(u) {
+  const lista = await api('GET', `/api/whatsapp/${u.loja_id}/mensagens`);
+  abrirModal(`
+    <h2>Mensagens enviadas · ${esc(u.loja_nome)}</h2>
+    ${
+      lista.length
+        ? `<div class="tabela-rolagem"><table><thead><tr><th>Quando (UTC)</th><th>Para</th><th>Mensagem</th><th>Resultado</th></tr></thead><tbody>
+      ${lista.map((x) => `<tr><td>${esc(x.criado_em)}<br><span class="suave">${esc(x.usuario_nome || '')}</span></td><td>${esc(foneBR(x.numero))}</td><td style="max-width:320px;white-space:pre-wrap;word-break:break-word">${esc(x.texto)}</td>
+        <td>${x.sucesso ? '<span class="selo st-compareceu">enviada</span>' : `<span class="selo st-faltou" title="${esc(x.detalhe)}">falhou</span>`}</td></tr>`).join('')}</tbody></table></div>`
+        : vazio('Nenhuma mensagem enviada por esta unidade ainda.')
+    }`);
+}
 
 iniciar();

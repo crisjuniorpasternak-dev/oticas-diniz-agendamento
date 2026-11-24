@@ -139,6 +139,20 @@ CREATE TABLE IF NOT EXISTS integracao_eventos (
   criado_em TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- Mensagens de WhatsApp enviadas pelo sistema (Evolution API)
+CREATE TABLE IF NOT EXISTS whatsapp_mensagens (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  loja_id INTEGER NOT NULL REFERENCES lojas(id) ON DELETE CASCADE,
+  usuario_id INTEGER,
+  agendamento_id INTEGER,
+  numero TEXT NOT NULL,
+  texto TEXT NOT NULL,
+  sucesso INTEGER NOT NULL,
+  detalhe TEXT,
+  criado_em TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_wpp_loja ON whatsapp_mensagens(loja_id, id);
+
 CREATE TABLE IF NOT EXISTS auditoria (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   usuario_id INTEGER,
@@ -384,9 +398,13 @@ const novoToken = () => crypto.randomBytes(24).toString('hex');
 // Abre o banco conforme as variáveis de ambiente e aplica os dados iniciais.
 async function prepararBanco(env = process.env) {
   const remoto = env.TURSO_DATABASE_URL || env.DATABASE_URL;
-  const producao = !!env.VERCEL || env.NODE_ENV === 'production';
-  if (env.VERCEL && !remoto) throw new Error('Na Vercel é preciso conectar o banco Turso (TURSO_DATABASE_URL).');
-  const url = remoto || `file:${env.DB_FILE || path.join(__dirname, '..', 'dados', 'agendamentos.db')}`;
+  // MODO_TESTE=1: ambiente paralelo de testes. Sem Turso, usa um banco temporário com dados
+  // de demonstração (na Vercel ele é recriado sempre que o servidor reinicia).
+  const teste = env.MODO_TESTE === '1';
+  const producao = (!!env.VERCEL || env.NODE_ENV === 'production') && !teste;
+  if (env.VERCEL && !remoto && !teste) throw new Error('Na Vercel é preciso conectar o banco Turso (TURSO_DATABASE_URL).');
+  const arquivo = env.DB_FILE || (env.VERCEL ? '/tmp/visaomais-teste.db' : path.join(__dirname, '..', 'dados', 'agendamentos.db'));
+  const url = remoto || `file:${arquivo}`;
   const db = await abrir(url, env.TURSO_AUTH_TOKEN || env.DATABASE_AUTH_TOKEN);
   if (env.ADMIN_EMAIL && env.ADMIN_SENHA) {
     if (await criarAdminInicial(db, env.ADMIN_EMAIL, env.ADMIN_SENHA)) console.log(`Administrador principal criado: ${env.ADMIN_EMAIL}`);
