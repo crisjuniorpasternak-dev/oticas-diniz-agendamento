@@ -32,6 +32,22 @@ const dinheiro = (v) => {
   return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN;
 };
 
+// Login assinado do sistema de teste (MODO_TESTE=1): "<usuário>.<expira em ms>.<assinatura>"
+const SESSAO_TESTE = process.env.MODO_TESTE === '1';
+const segredoTeste = () => process.env.SESSAO_SEGREDO || 'visaomais-teste-local';
+const assinaturaTeste = (corpo) => crypto.createHmac('sha256', segredoTeste()).update(corpo).digest('base64url');
+const assinarSessaoTeste = (usuarioId) => {
+  const corpo = `${usuarioId}.${Date.now() + DURACAO_SESSAO_H * 3600 * 1000}`;
+  return `${corpo}.${assinaturaTeste(corpo)}`;
+};
+function lerSessaoTeste(valor) {
+  const [id, expira, assinatura] = String(valor).split('.');
+  if (!id || !expira || !assinatura) return null;
+  const esperada = assinaturaTeste(`${id}.${expira}`);
+  if (esperada.length !== assinatura.length || !crypto.timingSafeEqual(Buffer.from(esperada), Buffer.from(assinatura))) return null;
+  return Number(expira) > Date.now() ? Number(id) : null;
+}
+
 function criarApp(db, { agora = () => new Date(), fetchImpl = fetch, evolution: confEvolution = whatsapp.configuracaoEvolution() } = {}) {
   const evolution = whatsapp.criarClienteEvolution({ ...confEvolution, fetchImpl: confEvolution.fetchImpl || fetchImpl });
   const instanciaDa = (lojaId) => whatsapp.nomeInstancia(confEvolution.prefixo || 'visaomais', lojaId);
@@ -89,6 +105,13 @@ function criarApp(db, { agora = () => new Date(), fetchImpl = fetch, evolution: 
       );
       if (u) req.usuario = await comUnidades(u);
     }
+    // Sistema de teste: cada servidor da Vercel tem o próprio banco temporário, então a sessão
+    // gravada num servidor não existe no outro. Um cookie assinado mantém o login entre eles.
+    if (!req.usuario && SESSAO_TESTE && req.cookies.sessao_teste) {
+      const id = lerSessaoTeste(req.cookies.sessao_teste);
+      const u = id && (await db.get('SELECT * FROM usuarios WHERE id = ? AND ativo = 1', id));
+      if (u) req.usuario = await comUnidades(u);
+    }
     next();
   });
 
@@ -120,6 +143,13 @@ function criarApp(db, { agora = () => new Date(), fetchImpl = fetch, evolution: 
       secure: process.env.NODE_ENV === 'production' || !!process.env.VERCEL,
       maxAge: DURACAO_SESSAO_H * 3600 * 1000,
     });
+    if (SESSAO_TESTE)
+      res.cookie('sessao_teste', assinarSessaoTeste(usuarioId), {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production' || !!process.env.VERCEL,
+        maxAge: DURACAO_SESSAO_H * 3600 * 1000,
+      });
   };
 
   const tentativas = new Map(); // e-mail -> { n, ate }
@@ -143,6 +173,7 @@ function criarApp(db, { agora = () => new Date(), fetchImpl = fetch, evolution: 
   app.post('/api/auth/logout', async (req, res) => {
     if (req.cookies.sessao) await db.run('DELETE FROM sessoes WHERE token = ?', req.cookies.sessao);
     res.clearCookie('sessao');
+    res.clearCookie('sessao_teste');
     res.json({ ok: true });
   });
 

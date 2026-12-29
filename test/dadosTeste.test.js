@@ -20,3 +20,31 @@ test('dados fictícios de validação: rede completa e telefones que não existe
   const ultimo = (d) => d.get('SELECT cliente_id, data, hora, status FROM agendamentos ORDER BY id DESC LIMIT 1');
   assert.deepStrictEqual(await ultimo(db), await ultimo(outro));
 });
+
+test('sistema de teste: login continua valendo em outro servidor (outro banco temporário)', async () => {
+  process.env.MODO_TESTE = '1';
+  delete require.cache[require.resolve('../src/rotas')];
+  const { criarApp } = require('../src/rotas');
+  const subir = async () => {
+    const db = await abrir(':memory:');
+    await popularDadosTeste(db, new Date());
+    const srv = criarApp(db).listen(0);
+    await new Promise((r) => srv.once('listening', r));
+    return { srv, base: `http://localhost:${srv.address().port}` };
+  };
+  const [a, b] = [await subir(), await subir()];
+  try {
+    const login = await fetch(`${a.base}/api/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'centro@diniz.com', senha: 'diniz123' }) });
+    assert.strictEqual(login.status, 200);
+    const cookie = login.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
+    const me = await (await fetch(`${b.base}/api/auth/me`, { headers: { cookie } })).json();
+    assert.strictEqual(me.usuario?.email, 'centro@diniz.com');
+    const falso = cookie.replace(/sessao_teste=\d+/, 'sessao_teste=1');
+    assert.strictEqual((await (await fetch(`${b.base}/api/auth/me`, { headers: { cookie: falso } })).json()).usuario, null, 'assinatura protege o cookie');
+  } finally {
+    a.srv.close();
+    b.srv.close();
+    delete process.env.MODO_TESTE;
+    delete require.cache[require.resolve('../src/rotas')];
+  }
+});
