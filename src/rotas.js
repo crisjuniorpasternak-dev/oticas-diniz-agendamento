@@ -1081,6 +1081,7 @@ function criarApp(db, { agora = () => new Date(), fetchImpl = fetch, evolution: 
 
   // Envia uma mensagem de texto pelo WhatsApp da unidade
   const enviarWhatsapp = async (u, lojaId, numeroInformado, textoInformado, agendamentoId) => {
+    if (/^009\d{8}$/.test(String(numeroInformado || '').replace(/\D/g, ''))) falha(400, 'Número fictício (DDD 00) dos dados de teste: o envio foi bloqueado. Troque pelo seu número para testar.');
     const numero = whatsapp.numeroWhatsapp(numeroInformado);
     if (!numero) falha(400, 'Número inválido. Use o DDD, por exemplo (47) 99999-0000.');
     const texto = String(textoInformado || '').trim();

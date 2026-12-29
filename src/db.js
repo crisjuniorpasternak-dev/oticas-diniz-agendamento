@@ -406,6 +406,11 @@ async function prepararBanco(env = process.env) {
   const arquivo = env.DB_FILE || (env.VERCEL ? '/tmp/visaomais-teste.db' : path.join(__dirname, '..', 'dados', 'agendamentos.db'));
   const url = remoto || `file:${arquivo}`;
   const db = await abrir(url, env.TURSO_AUTH_TOKEN || env.DATABASE_AUTH_TOKEN);
+  if (teste && env.SEM_DEMO !== '1') {
+    // Sistema de teste: rede fictícia completa para validação (recriada a cada reinício na Vercel)
+    const resumo = await require('./dadosTeste').popularDadosTeste(db);
+    if (resumo) console.log('Banco de teste criado com dados fictícios (senha de todos os usuários: diniz123).', resumo);
+  }
   if (env.ADMIN_EMAIL && env.ADMIN_SENHA) {
     if (await criarAdminInicial(db, env.ADMIN_EMAIL, env.ADMIN_SENHA)) console.log(`Administrador principal criado: ${env.ADMIN_EMAIL}`);
   } else if (producao) {
